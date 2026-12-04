@@ -2,10 +2,11 @@ name: Draft newsletter issue
 
 on:
   schedule:
-    # Mondays 06:00 UTC. The 10:00 run is a safety net: it does nothing if
-    # the first run already opened the PR.
-    - cron: "0 6 * * 1"
-    - cron: "0 10 * * 1"
+    # Mondays 03:30 UTC (09:00 IST). The 07:30 UTC (13:00 IST) run is a safety
+    # net: it does nothing if the first run already opened the PR. The :30
+    # offset also skips GitHub's busy top-of-the-hour queue.
+    - cron: "30 3 * * 1"
+    - cron: "30 7 * * 1"
   workflow_dispatch:
 
 permissions:

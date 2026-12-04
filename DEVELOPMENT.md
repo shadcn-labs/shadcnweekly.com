@@ -75,7 +75,7 @@ pnpm preview
 
 ## Newsletter Automation
 
-Every Monday (06:00 UTC, with a 10:00 UTC safety run) `.github/workflows/newsletter-draft.yml` opens a PR with the next issue; merging it sends the email.
+Every Monday (09:00 IST / 03:30 UTC, with a 13:00 IST / 07:30 UTC safety run) `.github/workflows/newsletter-draft.yml` opens a PR with the next issue; merging it sends the email.
 
 1. **Collect** (`scripts/newsletter/collect.ts`) items since the last issue (max 7 days): X via FxTwitter search, new entries in the official shadcn/ui registry directory, new awesome-shadcn-ui rows, TinyFish web search (Firecrawl fallback), Hacker News and new GitHub repos. Already-published URLs are dropped; a failing source is skipped with a warning.
 2. **Draft** (`scripts/newsletter/draft.ts`) with Gemini (free tier). The model references collected items by id, so every link comes from a source. Output is validated, rendered to `src/content/archive/<n>.mdx` in the standard layout, and new projects are added to `src/content/tools/` with a `category` from `TOOL_CATEGORIES` (`src/constants/tools.ts`), which drives the filter pills on `/tools`. Updates to tools already listed add nothing: the model gets the tools list and marks matches (`existingTool`), and a project whose name or URL matches a listed tool is skipped too. Sponsors come from `src/data/sponsor-bookings.json` for the issue's week: the primary booking (or `HOUSE_SPONSOR` when none) gets "Together with" plus the first sponsor block; a secondary booking adds a block after the projects section.
