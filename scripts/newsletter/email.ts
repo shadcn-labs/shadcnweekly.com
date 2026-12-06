@@ -136,13 +136,13 @@ const sponsorSection = async (attributes: string, issue: number) => {
   ].join("\n");
 };
 
-const togetherWith = async (website: string, issue: number) => {
+const togetherWith = async (website: string, issue: number, name?: string) => {
   const meta = await fetchPageMeta(website);
   const logo = await sponsorLogo(website, meta.logo);
   const logoHtml = logo
     ? `<img src="${escapeHtml(logo)}" alt="" width="20" height="20" style="vertical-align:middle;border-radius:4px;margin-right:6px" />`
     : "";
-  return `<p style="${MUTED_P};margin-top:24px;font-size:14px;line-height:20px;text-align:center">Together with&nbsp;&nbsp;<a href="${sponsorLink(website, issue, "together-with")}" style="color:${FG};text-decoration:none;font-weight:600">${logoHtml}${escapeHtml(meta.title)}</a></p>`;
+  return `<p style="${MUTED_P};margin-top:24px;font-size:14px;line-height:20px;text-align:center">Together with&nbsp;&nbsp;<a href="${sponsorLink(website, issue, "together-with")}" style="color:${FG};text-decoration:none;font-weight:600">${logoHtml}${escapeHtml(name ?? meta.title)}</a></p>`;
 };
 
 export const renderEmailHtml = async (issue: Issue, webUrl: string) => {
@@ -179,6 +179,10 @@ export const renderEmailHtml = async (issue: Issue, webUrl: string) => {
     year: "numeric",
   });
   const sponsorUrl = issue.frontmatter.sponsor;
+  const sponsorName =
+    typeof issue.frontmatter.sponsorName === "string"
+      ? issue.frontmatter.sponsorName
+      : undefined;
 
   return [
     `<table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto"><tr><td style="vertical-align:middle;padding-right:8px"><a href="${SITE_URL}" style="text-decoration:none"><img src="${SITE_URL}${ROUTES.LOGO}" alt="" width="24" height="24" style="display:block;width:24px;height:24px;border:0" /></a></td><td style="vertical-align:middle"><a href="${SITE_URL}" style="${TEXT};text-decoration:none;font-size:18px;line-height:28px;font-weight:600;letter-spacing:-0.45px">Shadcn Weekly</a></td></tr></table>`,
@@ -186,7 +190,7 @@ export const renderEmailHtml = async (issue: Issue, webUrl: string) => {
     `<h1 class="sw-title" style="${TEXT};margin:16px 0 0;font-size:32px;line-height:38px;font-weight:600;letter-spacing:-0.8px;text-align:center">${escapeHtml(title)}</h1>`,
     `<hr style="${HR};margin-top:24px" />`,
     typeof sponsorUrl === "string"
-      ? await togetherWith(sponsorUrl, issue.issue)
+      ? await togetherWith(sponsorUrl, issue.issue, sponsorName)
       : "",
     body,
     `<p style="${P};margin-top:40px">Have a link you want to share? Send me an email at <a href="mailto:${LINKS.EMAIL}" style="${LINK}">${LINKS.EMAIL}</a></p>`,

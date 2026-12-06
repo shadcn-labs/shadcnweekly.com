@@ -2,7 +2,11 @@ import type { APIRoute, GetStaticPaths } from "astro";
 import { getCollection } from "astro:content";
 import sharp from "sharp";
 
-import { HOUSE_SPONSOR, SPONSOR_BOOKINGS } from "@/constants/sponsor-bookings";
+import {
+  HOUSE_SECONDARY_SPONSOR,
+  HOUSE_SPONSOR,
+  SPONSOR_BOOKINGS,
+} from "@/constants/sponsor-bookings";
 import { fetchPageMeta } from "@/lib/page-meta";
 import { isSvgUrl, sponsorLogoHost } from "@/lib/sponsor-logo";
 
@@ -15,6 +19,7 @@ export const getStaticPaths = (async () => {
   const issues = await getCollection("archive");
   const websites = new Set([
     HOUSE_SPONSOR.website,
+    HOUSE_SECONDARY_SPONSOR.website,
     ...SPONSOR_BOOKINGS.map((booking) => booking.website),
     ...issues.flatMap((issue) => issue.data.sponsor ?? []),
   ]);

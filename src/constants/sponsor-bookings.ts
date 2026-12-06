@@ -33,8 +33,19 @@ export const SPONSOR_BOOKINGS: SponsorBooking[] = z
   .parse(bookingsData);
 
 export const HOUSE_SPONSOR: SponsorContent = {
-  description: "Pushing the limits of the shadcn/ui ecosystem.",
-  website: "https://www.shadcn-labs.com",
+  description:
+    "45 React and Tailwind dashboard components, pages and charts for shadcn/ui, on Base UI or on Vercel's UI SDK so AI agents can operate them.",
+  name: "Panelo UI",
+  title: "React Dashboard Components for shadcn/ui",
+  website: "https://www.paneloui.com/",
+};
+
+export const HOUSE_SECONDARY_SPONSOR: SponsorContent = {
+  description:
+    "Well-made React components for your product. Installed with shadcn, styled by your theme, yours to change.",
+  name: "Detent UI",
+  title: "React Components for shadcn and AI Apps",
+  website: "https://detentui.com/",
 };
 
 const DAY_MS = 86_400_000;
