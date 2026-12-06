@@ -18,6 +18,7 @@ import type {
   SponsorContent,
 } from "../../src/constants/sponsor-bookings.ts";
 import {
+  HOUSE_SECONDARY_SPONSOR,
   HOUSE_SPONSOR,
   SPONSOR_BOOKINGS,
   weekStart,
@@ -657,7 +658,8 @@ const componentPattern = (name: string) =>
 export interface IssueSponsors {
   primary: SponsorContent;
   primaryBooked: boolean;
-  secondary?: SponsorContent;
+  secondary: SponsorContent;
+  secondaryBooked: boolean;
 }
 
 export const pickSponsors = (
@@ -679,10 +681,12 @@ export const pickSponsors = (
     return matches.at(0);
   };
   const primary = booked("primary");
+  const secondary = booked("secondary");
   return {
     primary: primary ?? HOUSE_SPONSOR,
     primaryBooked: Boolean(primary),
-    secondary: booked("secondary"),
+    secondary: secondary ?? HOUSE_SECONDARY_SPONSOR,
+    secondaryBooked: Boolean(secondary),
   };
 };
 
@@ -716,6 +720,7 @@ export const renderIssueMdx = (
     highlights: draft.highlights,
     issue: meta.issue,
     sponsor: sponsors.primary.website,
+    ...(sponsors.primary.name ? { sponsorName: sponsors.primary.name } : {}),
     title: draft.title,
   }).trim();
 
@@ -738,7 +743,7 @@ export const renderIssueMdx = (
   const sections = [
     ...section("📙 Articles, Tutorials & News", draft.articles, candidates),
     ...section("📦 Projects, Packages & Tools", draft.projects, candidates),
-    ...(sponsors.secondary ? [sponsorComponent(sponsors.secondary)] : []),
+    sponsorComponent(sponsors.secondary),
     ...section("🌈 Related", draft.related, candidates),
   ];
 
@@ -860,7 +865,7 @@ const main = async () => {
   await setOutput("title", draft.title.replaceAll("\n", " "));
   await setOutput(
     "sponsors",
-    `1st: ${sponsors.primary.website}${sponsors.primaryBooked ? "" : " (house, no booking)"} · 2nd: ${sponsors.secondary?.website ?? "none booked"}`
+    `1st: ${sponsors.primary.website}${sponsors.primaryBooked ? "" : " (house, no booking)"} · 2nd: ${sponsors.secondary.website}${sponsors.secondaryBooked ? "" : " (house, no booking)"}`
   );
   for (const note of notes) {
     warn(note);

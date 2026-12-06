@@ -121,7 +121,10 @@ const formattedDate = issue.data.date.toLocaleDateString("en-US", {
 
         {
           issue.data.sponsor ? (
-            <ArchiveTogetherWith website={issue.data.sponsor} />
+            <ArchiveTogetherWith
+              website={issue.data.sponsor}
+              name={issue.data.sponsorName}
+            />
           ) : null
         }
       </header>

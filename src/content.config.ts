@@ -13,6 +13,7 @@ const archive = defineCollection({
     highlights: z.array(z.string()).default([]),
     issue: z.number(),
     sponsor: z.url().optional(),
+    sponsorName: z.string().optional(),
     summary: z
       .object({
         bullets: z.array(z.string()),
