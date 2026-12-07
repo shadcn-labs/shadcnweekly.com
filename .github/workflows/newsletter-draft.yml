@@ -2,11 +2,15 @@ name: Draft newsletter issue
 
 on:
   schedule:
-    # Mondays 03:30 UTC (09:00 IST). The 07:30 UTC (13:00 IST) run is a safety
-    # net: it does nothing if the first run already opened the PR. The :30
-    # offset also skips GitHub's busy top-of-the-hour queue.
-    - cron: "30 3 * * 1"
-    - cron: "30 7 * * 1"
+    # GitHub defers this repo's scheduled runs by roughly 10-14 hours (measured
+    # on every run from Nov 2 to Nov 30: they started 9h25m-13h57m after the
+    # cron minute), which is why an 06:00 UTC cron produced a PR at night IST.
+    # So the crons are set to Sunday evening UTC and the deferral carries them
+    # to Monday morning IST: 16:00 UTC + ~11.5h = ~03:30 UTC (09:00 IST).
+    # The 20:00 UTC run is a safety net: it does nothing if the first run
+    # already opened the PR.
+    - cron: "0 16 * * 0"
+    - cron: "0 20 * * 0"
   workflow_dispatch:
 
 permissions:
@@ -62,11 +66,25 @@ jobs:
       - if: steps.open.outputs.skip != 'true'
         run: pnpm install --frozen-lockfile
 
+      - name: Pin the issue date to Monday
+        id: date
+        if: steps.open.outputs.skip != 'true'
+        run: |
+          # The Sunday crons above can land on Sunday if GitHub's deferral
+          # shrinks. File such a run under Monday so the issue, its permalink
+          # and its sponsor week stay Monday-based.
+          if [ "$(date -u +%u)" = "7" ]; then
+            echo "date=$(date -u -d tomorrow +%F)" >> "$GITHUB_OUTPUT"
+          else
+            echo "date=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Draft issue
         id: draft
         if: steps.open.outputs.skip != 'true'
         run: pnpm newsletter:draft
         env:
+          ISSUE_DATE: ${{ steps.date.outputs.date }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           TINYFISH_API_KEY: ${{ secrets.TINYFISH_API_KEY }}
