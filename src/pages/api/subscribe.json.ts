@@ -410,16 +410,15 @@ export const POST: APIRoute = async ({ request }) => {
         );
       }
 
-      if (error.status >= 500) {
-        console.error(`[subscribe] ${error.message}`);
-        return reply(
-          500,
-          "Subscriptions are temporarily unavailable. Please try again later.",
-          origin
-        );
-      }
-
-      return reply(400, "Enter a valid email address.", origin);
+      // Every other Kit failure (5xx, rejected API key, invalid form config)
+      // is a service problem, not a visitor-validation problem: log it and
+      // return the temporary-unavailability response instead of upstream text.
+      console.error(`[subscribe] Kit ${error.status}: ${error.message}`);
+      return reply(
+        500,
+        "Subscriptions are temporarily unavailable. Please try again later.",
+        origin
+      );
     }
 
     console.error("[subscribe] Unexpected error", error);
