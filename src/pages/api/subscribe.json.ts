@@ -45,17 +45,24 @@ class KitError extends Error {
   }
 }
 
+/**
+ * Optional attribution never blocks a signup: non-strings become undefined
+ * here, and invalid strings are dropped in buildReferrer.
+ */
+const attribution = z
+  .unknown()
+  .transform((value) => (typeof value === "string" ? value : undefined))
+  .optional();
+
 const subscribeSchema = z.object({
   email: z
     .string()
     .trim()
     .max(254)
     .pipe(z.email("Enter a valid email address")),
-  // Optional attribution: invalid values are dropped in buildReferrer instead
-  // of rejecting the signup.
-  page: z.string().optional(),
-  referrer: z.string().optional(),
-  source: z.string().optional(),
+  page: attribution,
+  referrer: attribution,
+  source: attribution,
   website: z.string().max(200).optional(),
 });
 
