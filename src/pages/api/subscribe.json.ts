@@ -6,21 +6,18 @@ export const prerender = false;
 const KIT_API = "https://api.kit.com/v4";
 const KIT_TIMEOUT_MS = 10_000;
 const MAX_BODY_BYTES = 10_000;
-const MAX_PAGE_LENGTH = 300;
 const MAX_REFERRER_LENGTH = 1000;
-const RATE_LIMIT_WINDOW_MS = 60_000;
-const RATE_LIMIT_MAX = 5;
 
-const DEFAULT_ALLOWED_ORIGINS = [
+const allowedOrigins = new Set<string>([
   "https://ogimagecn.com",
   "https://www.ogimagecn.com",
   "https://shadcnweekly.com",
   "https://www.shadcnweekly.com",
   "http://localhost:3000",
   "http://localhost:4321",
-] as const;
+]);
 
-const DEFAULT_ALLOWED_SOURCES = ["ogimagecn", "shadcnweekly"] as const;
+const ALLOWED_SOURCES = ["ogimagecn", "shadcnweekly"] as const;
 
 type KitState = "active" | "bounced" | "cancelled" | "complained" | "inactive";
 
@@ -42,85 +39,19 @@ class KitError extends Error {
   }
 }
 
-const SUBSCRIBE_ALLOWED_ORIGINS = import.meta.env.SUBSCRIBE_ALLOWED_ORIGINS as
-  | string
-  | undefined;
-const SUBSCRIBE_ALLOWED_SOURCES = import.meta.env.SUBSCRIBE_ALLOWED_SOURCES as
-  | string
-  | undefined;
-
-const envList = (value: string | undefined) =>
-  (value ?? "").split(",").flatMap((entry) => {
-    const trimmed = entry.trim();
-    return trimmed ? [trimmed] : [];
-  });
-
-const allowedOrigins = new Set<string>([
-  ...DEFAULT_ALLOWED_ORIGINS,
-  ...envList(SUBSCRIBE_ALLOWED_ORIGINS),
-]);
-
-const allowedSources = new Set<string>([
-  ...DEFAULT_ALLOWED_SOURCES,
-  ...envList(SUBSCRIBE_ALLOWED_SOURCES),
-]);
-
 const subscribeSchema = z.object({
   email: z
     .string()
     .trim()
     .max(254)
     .pipe(z.email("Enter a valid email address")),
-  page: z
-    .string()
-    .max(MAX_PAGE_LENGTH)
-    .refine((value) => value.startsWith("/") && !value.startsWith("//"), {
-      message: "Invalid page",
-    })
-    .optional(),
-  referrer: z.string().max(MAX_REFERRER_LENGTH).optional(),
-  source: z
-    .string()
-    .max(50)
-    .regex(/^[a-z0-9][a-z0-9-]*$/u, "Invalid source")
-    .optional(),
+  // Optional attribution: invalid values are dropped in buildReferrer instead
+  // of rejecting the signup.
+  page: z.string().optional(),
+  referrer: z.string().optional(),
+  source: z.enum(ALLOWED_SOURCES, "Unknown subscription source.").optional(),
   website: z.string().max(200).optional(),
 });
-
-interface RateLimitEntry {
-  count: number;
-  resetAt: number;
-}
-
-const hits = new Map<string, RateLimitEntry>();
-
-const rateLimit = (key: string) => {
-  const now = Date.now();
-  const entry = hits.get(key);
-
-  if (!entry || now >= entry.resetAt) {
-    if (hits.size > 1000) {
-      for (const [entryKey, value] of hits) {
-        if (now >= value.resetAt) {
-          hits.delete(entryKey);
-        }
-      }
-    }
-    hits.set(key, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
-    return { ok: true as const };
-  }
-
-  entry.count += 1;
-
-  if (entry.count > RATE_LIMIT_MAX) {
-    return {
-      ok: false as const,
-      retryAfter: Math.max(1, Math.ceil((entry.resetAt - now) / 1000)),
-    };
-  }
-
-  return { ok: true as const };
-};
 
 const corsHeaders = (origin: string | null) => {
   const headers = new Headers({ "Cache-Control": "no-store" });
@@ -152,16 +83,11 @@ const reply = (
   return Response.json({ message }, { headers, status });
 };
 
-const clientIp = (request: Request) =>
-  request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-  request.headers.get("x-real-ip") ||
-  "unknown";
-
 /** Compares hosts without the www prefix so the apex and www both work. */
 const normalizeHost = (host: string) => host.replace(/^www\./u, "");
 
 const sameSiteReferrer = (value: string | undefined, requestUrl: string) => {
-  if (!value) {
+  if (!value || value.length > MAX_REFERRER_LENGTH) {
     return null;
   }
 
@@ -202,7 +128,8 @@ const buildReferrer = (input: {
   url.searchParams.set("utm_medium", "subscribe_prompt");
   url.searchParams.set("utm_campaign", "shadcn_weekly");
 
-  if (input.page) {
+  // Keep only path-like values; anything else is dropped, not rejected.
+  if (input.page?.startsWith("/") && !input.page.startsWith("//")) {
     url.searchParams.set("utm_content", input.page.slice(0, 200));
   }
 
@@ -320,17 +247,6 @@ export const POST: APIRoute = async ({ request }) => {
     return reply(403, "This origin is not allowed to subscribe.", origin);
   }
 
-  const limit = rateLimit(clientIp(request));
-
-  if (!limit.ok) {
-    return reply(
-      429,
-      "Too many attempts. Please try again in a minute.",
-      origin,
-      { "Retry-After": String(limit.retryAfter) }
-    );
-  }
-
   let raw: string;
   try {
     raw = await request.text();
@@ -338,7 +254,7 @@ export const POST: APIRoute = async ({ request }) => {
     return reply(400, "Send a JSON body with an email address.", origin);
   }
 
-  if (raw.length > MAX_BODY_BYTES) {
+  if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) {
     return reply(413, "Request body is too large.", origin);
   }
 
@@ -364,10 +280,6 @@ export const POST: APIRoute = async ({ request }) => {
   // Honeypot: pretend it worked so bots do not learn to skip the field.
   if (website) {
     return reply(200, CONFIRMATION_MESSAGE, origin);
-  }
-
-  if (source && !allowedSources.has(source)) {
-    return reply(403, "Unknown subscription source.", origin);
   }
 
   const attributionReferrer = buildReferrer({
