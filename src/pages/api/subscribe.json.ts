@@ -9,22 +9,6 @@ const MAX_BODY_BYTES = 10_000;
 const MAX_REFERRER_LENGTH = 1000;
 const SOURCE_PATTERN = /^[a-z0-9][a-z0-9-]{0,49}$/u;
 
-const SUBSCRIBE_ALLOWED_ORIGINS = import.meta.env.SUBSCRIBE_ALLOWED_ORIGINS as
-  | string
-  | undefined;
-
-/** Lab sites come from `SUBSCRIBE_ALLOWED_ORIGINS` (comma-separated). */
-const allowedOrigins = new Set<string>([
-  "https://shadcnweekly.com",
-  "https://www.shadcnweekly.com",
-  "http://localhost:3000",
-  "http://localhost:4321",
-  ...(SUBSCRIBE_ALLOWED_ORIGINS ?? "").split(",").flatMap((origin) => {
-    const trimmed = origin.trim();
-    return trimmed ? [trimmed] : [];
-  }),
-]);
-
 type KitState = "active" | "bounced" | "cancelled" | "complained" | "inactive";
 
 interface KitSubscribersResponse {
@@ -68,35 +52,15 @@ const subscribeSchema = z.object({
   website: z.string().max(200).optional(),
 });
 
-const corsHeaders = (origin: string | null) => {
-  const headers = new Headers({ "Cache-Control": "no-store" });
-
-  if (origin && allowedOrigins.has(origin)) {
-    headers.set("Access-Control-Allow-Origin", origin);
-    headers.set("Access-Control-Allow-Methods", "POST, OPTIONS");
-    headers.set("Access-Control-Allow-Headers", "Content-Type");
-    headers.set("Access-Control-Max-Age", "86400");
-    headers.set("Vary", "Origin");
-  }
-
-  return headers;
-};
-
 const reply = (
   status: number,
   message: string,
-  origin: string | null,
-  extra?: Record<string, string>
-) => {
-  const headers = corsHeaders(origin);
-  headers.set("Content-Type", "application/json");
-
-  for (const [key, value] of Object.entries(extra ?? {})) {
-    headers.set(key, value);
-  }
-
-  return Response.json({ message }, { headers, status });
-};
+  headers?: Record<string, string>
+) =>
+  Response.json(
+    { message },
+    { headers: { "Cache-Control": "no-store", ...headers }, status }
+  );
 
 /** Compares hosts without the www prefix so the apex and www both work. */
 const normalizeHost = (host: string) => host.replace(/^www\./u, "");
@@ -245,40 +209,23 @@ const CONFIRMATION_MESSAGE =
   "Thanks! Please check your email to confirm your subscription.";
 
 // oxlint-disable-next-line sonarjs/function-name
-export const OPTIONS: APIRoute = ({ request }) => {
-  const origin = request.headers.get("origin");
-
-  if (origin && !allowedOrigins.has(origin)) {
-    return new Response(null, { status: 403 });
-  }
-
-  return new Response(null, { headers: corsHeaders(origin), status: 204 });
-};
-
-// oxlint-disable-next-line sonarjs/function-name
 export const POST: APIRoute = async ({ request }) => {
-  const origin = request.headers.get("origin");
-
-  if (origin && !allowedOrigins.has(origin)) {
-    return reply(403, "This origin is not allowed to subscribe.", origin);
-  }
-
   let raw: string;
   try {
     raw = await request.text();
   } catch {
-    return reply(400, "Send a JSON body with an email address.", origin);
+    return reply(400, "Send a JSON body with an email address.");
   }
 
   if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) {
-    return reply(413, "Request body is too large.", origin);
+    return reply(413, "Request body is too large.");
   }
 
   let body: unknown;
   try {
     body = JSON.parse(raw);
   } catch {
-    return reply(400, "Send a JSON body with an email address.", origin);
+    return reply(400, "Send a JSON body with an email address.");
   }
 
   const parsed = subscribeSchema.safeParse(body);
@@ -286,8 +233,7 @@ export const POST: APIRoute = async ({ request }) => {
   if (!parsed.success) {
     return reply(
       400,
-      parsed.error.issues[0]?.message ?? "Enter a valid email address.",
-      origin
+      parsed.error.issues[0]?.message ?? "Enter a valid email address."
     );
   }
 
@@ -295,7 +241,7 @@ export const POST: APIRoute = async ({ request }) => {
 
   // Honeypot: pretend it worked so bots do not learn to skip the field.
   if (website) {
-    return reply(200, CONFIRMATION_MESSAGE, origin);
+    return reply(200, CONFIRMATION_MESSAGE);
   }
 
   const attributionReferrer = buildReferrer({
@@ -310,21 +256,16 @@ export const POST: APIRoute = async ({ request }) => {
 
     switch (status) {
       case "active": {
-        return reply(
-          409,
-          "You're already subscribed. See you on Monday!",
-          origin
-        );
+        return reply(409, "You're already subscribed. See you on Monday!");
       }
       case "inactive": {
         return reply(
           409,
-          "You've already signed up. Check your inbox (and spam folder) for the confirmation email.",
-          origin
+          "You've already signed up. Check your inbox (and spam folder) for the confirmation email."
         );
       }
       default: {
-        return reply(200, CONFIRMATION_MESSAGE, origin);
+        return reply(200, CONFIRMATION_MESSAGE);
       }
     }
   } catch (error) {
@@ -333,7 +274,6 @@ export const POST: APIRoute = async ({ request }) => {
         return reply(
           429,
           "We're getting a lot of signups right now. Please try again in a minute.",
-          origin,
           { "Retry-After": "60" }
         );
       }
@@ -344,12 +284,11 @@ export const POST: APIRoute = async ({ request }) => {
       console.error(`[subscribe] Kit ${error.status}: ${error.message}`);
       return reply(
         500,
-        "Subscriptions are temporarily unavailable. Please try again later.",
-        origin
+        "Subscriptions are temporarily unavailable. Please try again later."
       );
     }
 
     console.error("[subscribe] Unexpected error", error);
-    return reply(500, "Something went wrong. Please try again.", origin);
+    return reply(500, "Something went wrong. Please try again.");
   }
 };
