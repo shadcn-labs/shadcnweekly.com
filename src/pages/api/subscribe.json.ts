@@ -7,17 +7,23 @@ const KIT_API = "https://api.kit.com/v4";
 const KIT_TIMEOUT_MS = 10_000;
 const MAX_BODY_BYTES = 10_000;
 const MAX_REFERRER_LENGTH = 1000;
+const SOURCE_PATTERN = /^[a-z0-9][a-z0-9-]{0,49}$/u;
 
+const SUBSCRIBE_ALLOWED_ORIGINS = import.meta.env.SUBSCRIBE_ALLOWED_ORIGINS as
+  | string
+  | undefined;
+
+/** Lab sites come from `SUBSCRIBE_ALLOWED_ORIGINS` (comma-separated). */
 const allowedOrigins = new Set<string>([
-  "https://ogimagecn.com",
-  "https://www.ogimagecn.com",
   "https://shadcnweekly.com",
   "https://www.shadcnweekly.com",
   "http://localhost:3000",
   "http://localhost:4321",
+  ...(SUBSCRIBE_ALLOWED_ORIGINS ?? "").split(",").flatMap((origin) => {
+    const trimmed = origin.trim();
+    return trimmed ? [trimmed] : [];
+  }),
 ]);
-
-const ALLOWED_SOURCES = ["ogimagecn", "shadcnweekly"] as const;
 
 type KitState = "active" | "bounced" | "cancelled" | "complained" | "inactive";
 
@@ -49,7 +55,7 @@ const subscribeSchema = z.object({
   // of rejecting the signup.
   page: z.string().optional(),
   referrer: z.string().optional(),
-  source: z.enum(ALLOWED_SOURCES, "Unknown subscription source.").optional(),
+  source: z.string().optional(),
   website: z.string().max(200).optional(),
 });
 
@@ -119,7 +125,8 @@ const buildReferrer = (input: {
     return sameSite;
   }
 
-  if (!input.source) {
+  // Any project slug is accepted; a malformed one just skips attribution.
+  if (!input.source || !SOURCE_PATTERN.test(input.source)) {
     return null;
   }
 
