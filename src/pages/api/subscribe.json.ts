@@ -54,12 +54,14 @@ const attribution = z
   .transform((value) => (typeof value === "string" ? value : undefined))
   .optional();
 
+const INVALID_EMAIL = { error: "Enter a valid email address" };
+
 const subscribeSchema = z.object({
   email: z
-    .string()
+    .string(INVALID_EMAIL)
     .trim()
-    .max(254)
-    .pipe(z.email("Enter a valid email address")),
+    .max(254, INVALID_EMAIL)
+    .pipe(z.email(INVALID_EMAIL)),
   page: attribution,
   referrer: attribution,
   source: attribution,
