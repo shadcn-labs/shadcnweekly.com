@@ -25,7 +25,10 @@ const toMarkdown = (body: string) =>
     .replaceAll(
       /^<(?<tag>[A-Z]\w*)(?<attributes>[^>]*)\/>/gmu,
       (_, tag: string, attributes: string) => {
-        if (tag !== "ArchiveSponsorSection") {
+        if (
+          tag !== "ArchiveSponsorSection" &&
+          tag !== "ArchiveSponsorShowcase"
+        ) {
           return "";
         }
         const website = prop(attributes, "website");

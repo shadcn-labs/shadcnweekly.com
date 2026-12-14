@@ -1,0 +1,153 @@
+---
+import { ArrowRightIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { issueCampaign, withUtm } from "@/lib/utm";
+import { SITE } from "@/constants/site";
+
+interface Link {
+  label: string;
+  href: string;
+}
+
+interface Props {
+  website: string;
+  name: string;
+  title: string;
+  description: string;
+  logo?: string;
+  video?: string;
+  poster?: string;
+  /** Email-only stand-in for `video`; the site plays the video instead. */
+  gif?: string;
+  command?: string;
+  links?: Link[];
+  class?: string;
+}
+
+const {
+  website,
+  name,
+  title,
+  description,
+  logo,
+  video,
+  poster,
+  command,
+  links = [],
+  class: className,
+} = Astro.props;
+
+const tag = (url: string) =>
+  withUtm(
+    url,
+    {
+      campaign: issueCampaign(Astro.url.pathname) ?? "website",
+      content: "sponsor-showcase",
+      medium: "referral",
+    },
+    new URL(SITE.URL).hostname,
+  );
+const href = tag(website);
+const external = { rel: "noopener noreferrer", target: "_blank" };
+---
+
+<section data-sponsor-section class={cn("flex flex-col gap-4", className)}>
+  <h2>⚡️ Sponsor: {name}</h2>
+
+  {
+    video ? (
+      <video
+        src={video}
+        poster={poster}
+        class="not-typeset aspect-video w-full rounded-md border border-border object-cover"
+        autoplay
+        muted
+        loop
+        playsinline
+        preload="metadata"
+        aria-label={`${name} product film`}
+      />
+    ) : null
+  }
+
+  <div class="not-typeset flex flex-col gap-4">
+    <div class="flex items-start gap-3">
+      {
+        logo ? (
+          <img
+            src={logo}
+            alt=""
+            width="40"
+            height="40"
+            class="size-10 shrink-0 rounded-lg border border-border"
+            loading="lazy"
+          />
+        ) : null
+      }
+      <div class="min-w-0">
+        <a
+          href={href}
+          {...external}
+          class="text-[1.125em] font-semibold text-foreground no-underline hover:underline"
+        >
+          {title}
+        </a>
+        <p class="m-0 text-base leading-relaxed text-muted-foreground">
+          {description}
+        </p>
+      </div>
+    </div>
+      {
+        command ? (
+          <div class="flex items-center gap-2 rounded-md border border-border bg-muted px-3 py-2 font-mono text-sm">
+            <span class="select-none text-muted-foreground">$</span>
+            <code class="min-w-0 flex-1 truncate">{command}</code>
+            <button
+              type="button"
+              data-copy={command}
+              class="shrink-0 cursor-pointer rounded px-2 py-0.5 font-sans text-xs text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
+            >
+              Copy
+            </button>
+          </div>
+        ) : null
+      }
+
+      {
+        links.length > 0 ? (
+          <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
+            {links.map(({ label, href: link }, index) => (
+              <a
+                href={tag(link)}
+                {...external}
+                class={
+                  index === 0
+                    ? "inline-flex h-9 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground no-underline transition-opacity hover:opacity-90"
+                    : "inline-flex items-center gap-1 text-sm font-medium text-foreground underline-offset-4 hover:underline"
+                }
+              >
+                {label}
+                {index === 0 ? null : (
+                  <ArrowRightIcon aria-hidden="true" className="size-4" />
+                )}
+              </a>
+            ))}
+          </div>
+        ) : null
+      }
+  </div>
+</section>
+
+<script>
+  for (const button of document.querySelectorAll<HTMLButtonElement>(
+    "[data-copy]"
+  )) {
+    button.addEventListener("click", async () => {
+      await navigator.clipboard.writeText(button.dataset.copy ?? "");
+      button.textContent = "Copied";
+      setTimeout(() => {
+        button.textContent = "Copy";
+      }, 1500);
+    });
+  }
+</script>
