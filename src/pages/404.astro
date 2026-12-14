@@ -14,8 +14,17 @@ import {
 import { ROUTES } from "@/constants/routes";
 import { SITE } from "@/constants/site";
 import Layout from "@/layouts/site.astro";
+import { notFoundMarkdown } from "@/lib/agent-markdown";
+import { prefersMarkdown } from "@/lib/content-negotiation";
+import { markdown } from "@/lib/markdown-response";
 
-export const prerender = true;
+// Rendered on demand so the 404 body can follow the request's Accept header.
+export const prerender = false;
+
+if (prefersMarkdown(Astro.request.headers.get("accept"))) {
+  // oxlint-disable-next-line unicorn/prefer-module -- Astro frontmatter may return a Response.
+  return markdown(notFoundMarkdown(Astro.url.pathname), 404);
+}
 
 const archive = await getCollection("archive");
 const [latest] = archive.toSorted((a, b) => b.data.issue - a.data.issue);

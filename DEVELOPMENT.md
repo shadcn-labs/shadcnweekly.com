@@ -73,6 +73,17 @@ pnpm preview
 | `pnpm newsletter:send <n>` | Schedule issue `<n>` as a Kit broadcast |
 | `pnpm newsletter:preview [n]` | Render issue `<n>` (default: latest) as the subscriber email and print the HTML file path |
 
+## Agent twins
+
+Every page has a Markdown twin at `<page>.md`, built by the `src/pages/**/*.md.ts` endpoints with the same copy as the HTML page. [Agentside](https://useagentside.com/docs) decides who gets it.
+
+- `scripts/agentside.mjs` runs after `astro build` and writes Vercel routes into `.vercel/output/config.json` for every `.md` file in the build output, plus `/sponsor`, which is rendered on demand. Vercel then answers `Accept: text/markdown` and known AI agents with the twin from the CDN: no edge middleware, no function invocation.
+- The routes set `Content-Type`, `Vary: Accept, User-Agent` and `Link` on the response, and add a `rel="alternate"` link to the HTML page.
+- `src/lib/markdown-response.ts` builds the same headers for twins rendered on demand, and `src/lib/content-negotiation.ts` keeps the pages that still negotiate at runtime (`/`, the 404) on the same rule as the CDN.
+- The script also writes `llms-full.txt`, every twin in one file, next to the curated `llms.txt`.
+
+A new `.md.ts` endpoint is routed automatically: the script reads the build output rather than a hand-kept list.
+
 ## Newsletter Automation
 
 `.github/workflows/newsletter-draft.yml` opens a PR with the next issue every Monday morning IST; merging it sends the email. GitHub defers this repo's scheduled runs by about 10-14 hours, so the crons are Sunday 16:00 and 20:00 UTC (21:30 and 01:30 IST). Runs that still land on a Sunday are dated the following Monday.

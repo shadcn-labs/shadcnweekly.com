@@ -4,6 +4,7 @@ import type { CollectionEntry } from "astro:content";
 
 import { ROUTES } from "@/constants/routes";
 import { SITE } from "@/constants/site";
+import { markdown } from "@/lib/markdown-response";
 
 export const prerender = true;
 
@@ -55,7 +56,5 @@ Published ${date} · ${pageUrl}
 ${toMarkdown(issue.body ?? "")}
 `;
 
-  return new Response(body, {
-    headers: { "Content-Type": "text/markdown; charset=utf-8" },
-  });
+  return markdown(body);
 };
