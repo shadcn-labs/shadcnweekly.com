@@ -17,6 +17,8 @@ const MUTED = "#737373";
 const BORDER = "#e5e5e5";
 const MUTED_BG = "#f5f5f5";
 const UNDERLINE = "#b5b5b5";
+// Matches --primary in src/styles/global.css.
+const PRIMARY = "#0082fb";
 const FONT =
   "Geist, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 const MONO =
@@ -136,6 +138,67 @@ const sponsorSection = async (attributes: string, issue: number) => {
   ].join("\n");
 };
 
+// Array props are written as JSON in the MDX (`links={[{"label": …}]}`) so the
+// email can read them without evaluating JSX.
+const jsonProp = <T>(attributes: string, name: string): T[] => {
+  const json = new RegExp(
+    `\\b${name}=\\{(?<json>\\[[\\s\\S]*?\\])\\}`,
+    "u"
+  ).exec(attributes)?.groups?.json;
+  return json ? (JSON.parse(json) as T[]) : [];
+};
+
+const absolute = (src: string) => new URL(src, SITE_URL).href;
+
+// Email cannot play video or copy to the clipboard, so the showcase shows the
+// film as a GIF linking to the full video and the command as plain text.
+const sponsorShowcase = (attributes: string, issue: number) => {
+  const website = prop(attributes, "website");
+  const name = prop(attributes, "name");
+  const title = prop(attributes, "title");
+  if (!(website && name && title)) {
+    return "";
+  }
+  const description = prop(attributes, "description");
+  const logo = prop(attributes, "logo");
+  const video = prop(attributes, "video");
+  const gif = prop(attributes, "gif");
+  const command = prop(attributes, "command");
+  const links = jsonProp<{ label: string; href: string }>(attributes, "links");
+  const href = sponsorLink(website, issue, "sponsor-showcase");
+  const film = video ? escapeHtml(absolute(video)) : href;
+  const image = (src: string, alt: string, link: string) =>
+    `<a href="${link}" style="text-decoration:none"><img src="${escapeHtml(absolute(src))}" alt="${escapeHtml(alt)}" width="600" style="display:block;width:100%;max-width:600px;height:auto;margin:16px 0 0;border:1px solid ${BORDER};border-radius:8px" /></a>`;
+
+  return [
+    `<h2 style="${H2}">⚡️ Sponsor: ${escapeHtml(name)}</h2>`,
+    gif ? image(gif, `${name} film`, film) : "",
+    video
+      ? `<p style="${MUTED_P};margin-top:8px;font-size:14px;line-height:20px"><a href="${film}" style="color:${MUTED};text-decoration:underline;text-underline-offset:3px">▶ Watch the full film</a></p>`
+      : "",
+    `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:20px 0 0"><tr>${
+      logo
+        ? `<td style="vertical-align:top;padding-right:12px"><img src="${escapeHtml(absolute(logo))}" alt="" width="40" height="40" style="display:block;width:40px;height:40px;border:1px solid ${BORDER};border-radius:8px" /></td>`
+        : ""
+    }<td style="vertical-align:top"><a href="${href}" style="${TEXT};text-decoration:none;font-size:18px;line-height:26px;font-weight:600">${escapeHtml(title)}</a>${
+      description
+        ? `<p style="${MUTED_P};margin-top:4px;line-height:24px">${escapeHtml(description)}</p>`
+        : ""
+    }</td></tr></table>`,
+    command
+      ? `<p style="margin:16px 0 0;padding:10px 12px;background:${MUTED_BG};border:1px solid ${BORDER};border-radius:6px;font-family:${MONO};font-size:13.6px;line-height:20px;color:${FG}"><span style="color:${MUTED}">$</span> ${escapeHtml(command)}</p>`
+      : "",
+    `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:20px 0 0"><tr>${links
+      .map(({ label, href: link }, index) => {
+        const url = sponsorLink(link, issue, "sponsor-showcase");
+        return index === 0
+          ? `<td style="background:${PRIMARY};border-radius:6px"><a href="${url}" style="display:inline-block;padding:10px 18px;font-family:${FONT};font-size:14px;line-height:20px;font-weight:500;color:#ffffff;text-decoration:none">${escapeHtml(label)}</a></td>`
+          : `<td style="padding-left:20px"><a href="${url}" style="${TEXT};font-size:14px;line-height:20px;font-weight:500;text-decoration:none">${escapeHtml(label)} →</a></td>`;
+      })
+      .join("")}</tr></table>`,
+  ].join("\n");
+};
+
 const togetherWith = async (website: string, issue: number, name?: string) => {
   const meta = await fetchPageMeta(website);
   const logo = await sponsorLogo(website, meta.logo);
@@ -146,17 +209,18 @@ const togetherWith = async (website: string, issue: number, name?: string) => {
 };
 
 export const renderEmailHtml = async (issue: Issue, webUrl: string) => {
-  const sponsorBlocks = [
-    ...issue.body.matchAll(/^<ArchiveSponsorSection\b(?<attrs>[\s\S]*?)\/>/gmu),
-  ];
+  const sponsorPattern =
+    /^<(?<tag>ArchiveSponsorSection|ArchiveSponsorShowcase)\b(?<attrs>[\s\S]*?)\/>/gmu;
   const sponsors = await Promise.all(
-    sponsorBlocks.map((match) =>
-      sponsorSection(match.groups?.attrs ?? "", issue.issue)
+    [...issue.body.matchAll(sponsorPattern)].map(({ groups }) =>
+      groups?.tag === "ArchiveSponsorShowcase"
+        ? sponsorShowcase(groups.attrs ?? "", issue.issue)
+        : sponsorSection(groups?.attrs ?? "", issue.issue)
     )
   );
   let sponsorIndex = 0;
   const source = issue.body
-    .replaceAll(/^<ArchiveSponsorSection\b[\s\S]*?\/>/gmu, () => {
+    .replaceAll(sponsorPattern, () => {
       const placeholder = `SPONSOR_PLACEHOLDER_${sponsorIndex}`;
       sponsorIndex += 1;
       return placeholder;
