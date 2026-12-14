@@ -19,6 +19,14 @@ const BROWSER_AGENT =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36";
 const GPTBOT =
   "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; GPTBot/1.2; +https://openai.com/gptbot";
+const CLAUDEBOT =
+  "Mozilla/5.0 (compatible; ClaudeBot/1.0; +claudebot@anthropic.com)";
+const PERPLEXITYBOT =
+  "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; PerplexityBot/1.0; +https://perplexity.ai/perplexitybot)";
+const CCBOT = "CCBot/2.0 (https://commoncrawl.org/faq/)";
+
+/** Vercel rejects a route whose `has` value runs past this length. */
+const MAX_CONDITION_LENGTH = 4096;
 
 const config = built
   ? JSON.parse(await readFile(configPath, "utf-8"))
@@ -136,6 +144,37 @@ suite("agentside routes (built output)", () => {
     });
 
     assert.equal(dest, "/about.md");
+  });
+
+  it("keeps every header condition under Vercel's 4096-character limit", () => {
+    for (const entry of routes) {
+      for (const condition of [
+        ...(entry.has ?? []),
+        ...(entry.missing ?? []),
+      ]) {
+        if (typeof condition.value !== "string") {
+          continue;
+        }
+
+        assert.ok(
+          condition.value.length <= MAX_CONDITION_LENGTH,
+          `${entry.src} has a ${condition.value.length}-character ${condition.key} condition`
+        );
+      }
+    }
+  });
+
+  it("matches every agent across the split user-agent routes", () => {
+    // The known agents do not fit in one Vercel condition, so they are split
+    // over several routes. Each of these has to reach the twin on its own.
+    for (const agent of [GPTBOT, CLAUDEBOT, PERPLEXITYBOT, CCBOT]) {
+      const { dest } = route("/about", {
+        accept: BROWSER_ACCEPT,
+        "user-agent": agent,
+      });
+
+      assert.equal(dest, "/about.md", `${agent} did not reach the twin`);
+    }
   });
 
   it("keeps serving HTML to browsers and points them at the twin", () => {
