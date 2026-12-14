@@ -5,37 +5,21 @@ import { fileURLToPath } from "node:url";
 import { KNOWN_AGENTS } from "@usenotra/agentside";
 import { llmsFullTxt, vercelRoutes } from "@usenotra/agentside/build";
 
-/**
- * Hands the pre-built Markdown twins to Agentside after `astro build`.
- *
- * Agentside writes routes into `.vercel/output/config.json`, the Build Output
- * API, in front of `{"handle": "filesystem"}`. Vercel then answers an agent
- * with the `.md` file from the CDN, so no edge middleware and no function runs
- * for a twin: `/about` with `Accept: text/markdown` is a cacheable static
- * response, not a request that has to negotiate anywhere.
- *
- * This runs once per build. `astro build` writes `config.json` from scratch, so
- * the routes are never inserted twice.
- */
+// Writes the Agentside routes into the Vercel build output after `astro build`,
+// in front of `{"handle": "filesystem"}`, so the CDN answers an agent with the
+// `.md` twin and no function runs. `astro build` rewrites `config.json`, so the
+// routes are inserted once per build.
 
 const outputDir = fileURLToPath(new URL("../.vercel/output", import.meta.url));
 const staticDir = path.join(outputDir, "static");
 const configFile = path.join(outputDir, "config.json");
 
-/**
- * Twins rendered on demand, so no `.md` file exists at build time. The rewrite
- * still applies: Vercel falls through to the endpoint, which answers with the
- * headers the CDN route would have set.
- */
+// No `.md` file exists at build time; Vercel falls through to the endpoint.
 const ON_DEMAND_TWINS = ["/sponsor"];
 
-/**
- * Vercel rejects a route whose `has` value is longer than 4096 characters, and
- * Agentside matches every known agent with one user-agent regex. That regex is
- * far longer than the limit, so the agents are split into groups and each group
- * gets its own pair of routes. `CONDITION_BUDGET` keeps a margin under the
- * hard limit.
- */
+// Vercel rejects a route whose `has` value passes 4096 characters, and the
+// regex for all known agents is far longer, so the agents are split into groups
+// with one route pair each. The budget keeps a margin under the hard limit.
 const MAX_CONDITION_LENGTH = 4096;
 const CONDITION_BUDGET = 3500;
 
@@ -72,7 +56,7 @@ const titleOf = (markdown) =>
 
 const agentNames = KNOWN_AGENTS.map((agent) => agent.name);
 
-/** The user-agent rewrites for one group of agents, without the shared routes. */
+// The user-agent rewrites for one group of agents, without the shared routes.
 const userAgentRoutes = (paths, agents) =>
   vercelRoutes(paths, {
     agents: {
@@ -84,7 +68,6 @@ const userAgentRoutes = (paths, agents) =>
     route.has?.some((condition) => condition.key === "user-agent")
   );
 
-/** The longest `has` value in a set of routes, so the caller can size a group. */
 const longestCondition = (routes) =>
   Math.max(
     0,
@@ -95,11 +78,7 @@ const longestCondition = (routes) =>
     )
   );
 
-/**
- * Splits the agents into the fewest groups whose user-agent regexes fit in one
- * route, halving the group size until the longest regex is under budget, then
- * spreading the agents evenly so no group is a straggler.
- */
+// Fewest groups whose user-agent regexes fit one route, spread evenly.
 const groupAgentRoutes = (paths) => {
   let size = agentNames.length;
 
@@ -120,11 +99,7 @@ const groupAgentRoutes = (paths) => {
   }
 };
 
-/**
- * The routes this script inserted last time, so a second run without a rebuild
- * replaces them instead of stacking a duplicate set in front of the filesystem
- * handler.
- */
+// Routes from the last run, so a second run without a rebuild replaces them.
 const markerFile = path.join(path.dirname(outputDir), "agentside-routes.json");
 
 const previousRoutes = async () => {
@@ -136,11 +111,6 @@ const previousRoutes = async () => {
   }
 };
 
-/**
- * Inserts the routes in front of the filesystem handler, the same place
- * `applyVercelBuildOutput` uses. The routes are written by hand because the
- * agent list needs more than one route, and the helper inserts its own set.
- */
 const insertRoutes = async (routes) => {
   const config = JSON.parse(await readFile(configFile, "utf-8"));
   const inserted = await previousRoutes();

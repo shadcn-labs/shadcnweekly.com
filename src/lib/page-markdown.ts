@@ -40,7 +40,6 @@ export interface SponsorStat {
   value: string;
 }
 
-/** Markdown twin of `/about`. */
 export const aboutMarkdown = () =>
   `${header({
     description: `${SITE.NAME} is a weekly newsletter about the shadcn/ui ecosystem, published by ${SITE.ORG.NAME}.`,
@@ -71,7 +70,6 @@ ${SITE.NAME} is published by [${SITE.ORG.NAME}](${SITE.ORG.URL}), an independent
 ${SITE.NAME} is not endorsed by or affiliated with [shadcn](https://shadcn.com).
 `;
 
-/** Markdown twin of `/brand`. */
 export const brandMarkdown = () =>
   `${header({
     description: `Logos, colors and usage guidelines for writing about ${SITE.NAME}.`,
@@ -110,7 +108,6 @@ Buttons and the app icon use a top-to-bottom gradient from Light blue to Blue.
 Questions or a press request? Email [${LINKS.EMAIL}](mailto:${LINKS.EMAIL}).
 `;
 
-/** Markdown twin of `/contact`. */
 export const contactMarkdown = () =>
   `${header({
     description: `Get in touch with ${SITE.NAME} — send a message or reach us by email and Discord.`,
@@ -127,7 +124,6 @@ Send a message using the [contact form](${url(ROUTES.CONTACT)}), or reach out di
 For corrections, submissions, sponsorship questions, or privacy requests, email [${LINKS.EMAIL}](mailto:${LINKS.EMAIL}).
 `;
 
-/** Markdown twin of `/issues`. */
 export const issuesMarkdown = (issues: IssueSummary[]) =>
   `${header({
     description: `Every issue of ${SITE.NAME} in one place. Never miss a roundup.`,
@@ -147,7 +143,6 @@ ${issues
   .join("\n")}
 `;
 
-/** Markdown twin of `/privacy`. */
 export const privacyMarkdown = () =>
   `${header({
     description: `What ${SITE.NAME} collects, why, and who processes it.`,
@@ -181,7 +176,6 @@ Your light/dark theme choice is saved in your browser only.
 To access or delete your data, email [${LINKS.EMAIL}](mailto:${LINKS.EMAIL}).
 `;
 
-/** Markdown twin of `/refunds`. */
 export const refundsMarkdown = () =>
   `${header({
     description: `Cancellations, rescheduling and refunds for ${SITE.NAME} sponsorships.`,
@@ -215,7 +209,6 @@ A placement that ran as booked isn't refundable. If we made a mistake in your sp
 Email [${LINKS.EMAIL}](mailto:${LINKS.EMAIL}) with the email you paid with. Refunds go back to the original payment method through our payment provider, Dodo Payments, and usually arrive within 5–10 business days depending on your bank.
 `;
 
-/** Markdown twin of `/sponsor`. */
 export const sponsorMarkdown = (stats: SponsorStat[] = []) =>
   `${header({
     description: `Sponsor ${SITE.NAME} and reach shadcn developers, designers, and builders every week.`,
@@ -257,7 +250,6 @@ Book a placement on the [sponsor page](${url(ROUTES.SPONSOR)}). Payments are pro
   )}) and [refunds](${url(ROUTES.REFUNDS)}).
 `;
 
-/** Markdown twin of `/terms`. */
 export const termsMarkdown = () =>
   `${header({
     description: `Terms for reading ${SITE.NAME} and for buying sponsorship placements.`,
@@ -293,7 +285,6 @@ Payments are processed by [Dodo Payments](https://dodopayments.com), which acts 
 We may update these terms; the date above shows the latest version, and bookings already paid keep the terms in place when you bought them. Questions? Email [${LINKS.EMAIL}](mailto:${LINKS.EMAIL}) or use the [contact form](${url(ROUTES.CONTACT)}).
 `;
 
-/** Markdown twin of `/tools`. */
 export const toolsMarkdown = (tools: ToolSummary[]) => {
   const groups = new Map<string, ToolSummary[]>();
 

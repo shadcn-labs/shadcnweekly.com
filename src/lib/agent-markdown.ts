@@ -10,10 +10,6 @@ interface LatestIssue {
   title: string;
 }
 
-/**
- * Markdown representation of the homepage, served when an agent requests
- * `Accept: text/markdown` (or the `/index.md` alternate URL).
- */
 export const homeMarkdown = (latestIssue?: LatestIssue): string => {
   const latest = latestIssue
     ? `- [#${latestIssue.issue}: ${latestIssue.title}](${url(

@@ -4,10 +4,7 @@ export const DELAY_MS = 15_000;
 export const DISMISSED_KEY = "shadcnweekly:follow-prompt-dismissed";
 export const DAY_MS = 24 * 60 * 60 * 1000;
 
-/**
- * True when the prompt was dismissed within the last day. Kept pure so the
- * dismissal window is covered by unit tests without a DOM.
- */
+/** True when the prompt was dismissed within the last day. */
 export const wasRecentlyDismissed = (
   dismissedAt: number | null | undefined,
   now: number = Date.now()

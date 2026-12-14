@@ -28,7 +28,6 @@ const getSite = () => {
 
 const site = getSite();
 
-// https://astro.build/config
 export default defineConfig({
   adapter: vercel({
     webAnalytics: {

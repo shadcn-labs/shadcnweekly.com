@@ -10,7 +10,6 @@ import { negotiateFormat } from "@usenotra/agentside";
  * `Accept: text/markdown` means.
  */
 
-/** True when the `Accept` header asks for the Markdown twin. */
 export const prefersMarkdown = (header: string | null): boolean =>
   negotiateFormat(header, "contains") === "markdown";
 
@@ -28,7 +27,6 @@ const appendVary = (headers: Headers, token: string): void => {
   }
 };
 
-/** Adds `Accept` to `Vary` without duplicating an existing token. */
 export const appendVaryAccept = (headers: Headers): void => {
   appendVary(headers, "Accept");
 };
