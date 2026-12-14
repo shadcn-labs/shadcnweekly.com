@@ -18,7 +18,10 @@ import { SPONSOR_PLACEMENTS } from "@/constants/sponsor";
 import type { SponsorPlacement } from "@/constants/sponsor-bookings";
 import { availableWeeks } from "@/constants/sponsor-bookings";
 import Layout from "@/layouts/site.astro";
+import { prefersMarkdown } from "@/lib/content-negotiation";
 import { getAudienceStats, getSponsorClickRate } from "@/lib/kit";
+import { markdown } from "@/lib/markdown-response";
+import { sponsorMarkdown } from "@/lib/page-markdown";
 import { sponsorPreviewUrl } from "@/lib/sponsor-preview";
 import { breadcrumbJsonLd } from "@/seo/json-ld";
 import JsonLd from "@/seo/json-ld.astro";
@@ -65,6 +68,11 @@ const stats = audience
           },
     ].filter((stat) => stat !== null)
   : [];
+
+if (prefersMarkdown(Astro.request.headers.get("accept"))) {
+  // oxlint-disable-next-line unicorn/prefer-module -- Astro frontmatter may return a Response.
+  return markdown(sponsorMarkdown(stats));
+}
 
 interface Preview {
   caption: string;

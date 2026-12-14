@@ -1,4 +1,4 @@
-import { readdir, readFile, writeFile } from "node:fs/promises";
+import { readdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -14,8 +14,16 @@ const outputDir = fileURLToPath(new URL("../.vercel/output", import.meta.url));
 const staticDir = path.join(outputDir, "static");
 const configFile = path.join(outputDir, "config.json");
 
-// No `.md` file exists at build time; Vercel falls through to the endpoint.
+// No static twin: the endpoint renders these, and Vercel routes the rewrite to
+// the page, which negotiates on `Accept` at the origin.
 const ON_DEMAND_TWINS = ["/sponsor"];
+
+// Vercel's filesystem handler resolves `/` to the index.* file in the output
+// root, so a root index.md would answer browsers with the Markdown twin. The
+// home twin is stored as home.md and its routes point back at it.
+const HOME_FILE = "index.md";
+const HOME_TWIN = "home.md";
+const HOME_URL = "/index.md";
 
 // Vercel rejects a route whose `has` value passes 4096 characters, and the
 // regex for all known agents is far longer, so the agents are split into groups
@@ -31,6 +39,9 @@ const siteUrl =
 
 const pagePathOf = (file) => {
   const twin = file.slice(0, -".md".length).split(path.sep).join("/");
+  if (twin === "home") {
+    return "/";
+  }
   const page = twin === "index" ? "" : twin.replace(/\/index$/u, "");
   return `/${page}`.replace(/\/+$/u, "") || "/";
 };
@@ -111,6 +122,21 @@ const previousRoutes = async () => {
   }
 };
 
+// Routes the generated home routes at home.md, the file the twin actually has
+// after the move, so `/` and `/index.md` never touch a root index.md.
+const retargetHome = (routes) =>
+  routes.map((route) => {
+    const next = { ...route };
+    if (next.dest === HOME_URL) {
+      next.dest = `/${HOME_TWIN}`;
+    }
+    if (next.src === "^/index\\.md$" && next.continue) {
+      delete next.continue;
+      next.dest = `/${HOME_TWIN}`;
+    }
+    return next;
+  });
+
 const insertRoutes = async (routes) => {
   const config = JSON.parse(await readFile(configFile, "utf-8"));
   const inserted = await previousRoutes();
@@ -145,6 +171,8 @@ const insertRoutes = async (routes) => {
   await writeFile(markerFile, `${JSON.stringify(routes, null, 2)}\n`);
 };
 
+await rename(path.join(staticDir, HOME_FILE), path.join(staticDir, HOME_TWIN));
+
 const twins = await findTwins();
 const paths = [...twins.map((twin) => twin.path), ...ON_DEMAND_TWINS];
 
@@ -161,8 +189,11 @@ await writeFile(
 );
 
 const routes = [
-  ...vercelRoutes(paths, { agents: false, llms: true, siteUrl }).routes,
-  ...groupAgentRoutes(paths),
+  { headers: { Location: HOME_URL }, src: "^/home\\.md$", status: 308 },
+  ...retargetHome([
+    ...vercelRoutes(paths, { agents: false, llms: true, siteUrl }).routes,
+    ...groupAgentRoutes(paths),
+  ]),
 ];
 
 await insertRoutes(routes);
