@@ -99,14 +99,13 @@ const assertVary = (headers, token) => {
   );
 };
 
-// The full AEO header set is applied by markdownResponse() at the origin and
-// re-applied by the Vercel edge middleware for pre-built .md assets.
+// Agentside applies the same header set at the origin, through
+// markdownResponse(), and at the CDN, through the routes built from the twins.
 const assertMarkdownHeaders = (headers) => {
   assert.match(headers.get(CONTENT_TYPE) ?? "", MARKDOWN_TYPE);
   assert.match(headers.get("x-markdown-tokens") ?? "", /^\d+$/u);
   assert.equal(headers.get("x-robots-tag"), "noindex");
   assert.equal(headers.get("x-content-type-options"), "nosniff");
-  assert.equal(headers.get("x-aeo-version"), "1.0");
   assertVary(headers, "accept");
   assertVary(headers, "user-agent");
 };
@@ -244,6 +243,7 @@ suite("agent endpoints (built output)", () => {
     assert.match(body, /## When to use this/u);
     assert.match(body, /How to use this site/u);
     assert.match(body, /## Markdown/u);
+    assert.match(body, /llms-full\.txt/u);
   });
 
   it("exposes a complete Organization schema on the homepage", async () => {
@@ -255,5 +255,4 @@ suite("agent endpoints (built output)", () => {
     assert.match(body, /shadcn\/ui newsletter/u);
     assert.match(body, /hello@shadcnweekly\.com/u);
   });
-
 });

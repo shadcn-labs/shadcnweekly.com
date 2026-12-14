@@ -4,80 +4,43 @@ import { describe, it } from "node:test";
 import {
   appendVaryAccept,
   appendVaryUserAgent,
-  HTML,
-  MARKDOWN,
-  preferredType,
   prefersMarkdown,
 } from "../src/lib/content-negotiation.ts";
 
-describe("preferredType", () => {
-  it("defaults to HTML without an Accept header", () => {
-    assert.equal(preferredType(null), HTML);
-    assert.equal(preferredType(""), HTML);
-  });
-
-  it("serves HTML to browsers", () => {
-    assert.equal(
-      preferredType(
-        "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,*/*;q=0.8"
-      ),
-      HTML
-    );
-  });
-
-  it("serves Markdown when Markdown is requested", () => {
-    assert.equal(preferredType("text/markdown"), MARKDOWN);
-    assert.equal(preferredType("text/markdown; charset=utf-8"), MARKDOWN);
-  });
-
-  it("treats the type case-insensitively", () => {
-    assert.equal(preferredType("TEXT/MARKDOWN"), MARKDOWN);
-  });
-
-  it("breaks equal-weight ties by client order", () => {
-    assert.equal(preferredType("text/markdown, text/html, */*"), MARKDOWN);
-    assert.equal(preferredType("text/html, text/markdown"), HTML);
-  });
-
-  it("falls back to HTML for a bare wildcard", () => {
-    assert.equal(preferredType("*/*"), HTML);
-    assert.equal(preferredType("text/*"), HTML);
-  });
-
-  it("honors q-values", () => {
-    assert.equal(
-      preferredType("text/markdown;q=0.9, text/html;q=0.8"),
-      MARKDOWN
-    );
-    assert.equal(preferredType("text/markdown;q=0.5, text/html;q=0.9"), HTML);
-  });
-
-  it("lets a specific range override a wildcard, including q=0", () => {
-    assert.equal(preferredType("text/html;q=0, */*;q=1"), MARKDOWN);
-    assert.equal(preferredType("text/markdown;q=0, */*;q=1"), HTML);
-  });
-
-  it("returns null when nothing acceptable is produced", () => {
-    assert.equal(preferredType("application/json"), null);
-    assert.equal(preferredType("text/html;q=0, text/markdown;q=0"), null);
-  });
-
-  it("ignores unsupported ranges that are listed alongside Markdown", () => {
-    assert.equal(preferredType("application/json, text/markdown"), MARKDOWN);
-  });
-
-  it("clamps out-of-range q-values", () => {
-    assert.equal(preferredType("text/markdown;q=2"), MARKDOWN);
-    assert.equal(preferredType("text/markdown;q=-1, text/html;q=0"), null);
-  });
-});
-
 describe("prefersMarkdown", () => {
-  it("is true only when Markdown wins", () => {
-    assert.equal(prefersMarkdown("text/markdown"), true);
-    assert.equal(prefersMarkdown("text/html"), false);
+  it("serves HTML to browsers without an Accept header", () => {
     assert.equal(prefersMarkdown(null), false);
+    assert.equal(prefersMarkdown(""), false);
+  });
+
+  it("serves HTML to a browser Accept header", () => {
+    assert.equal(
+      prefersMarkdown("text/html,application/xhtml+xml,*/*;q=0.8"),
+      false
+    );
+  });
+
+  it("serves Markdown when Accept asks for it", () => {
+    assert.equal(prefersMarkdown("text/markdown"), true);
+    assert.equal(prefersMarkdown("text/x-markdown"), true);
+  });
+
+  it("matches the CDN rules: any mention of Markdown wins", () => {
+    // Vercel routes cannot compare q-values, so the origin follows the same
+    // rule as the CDN and serves Markdown here too.
+    assert.equal(prefersMarkdown("text/html, text/markdown"), true);
+    assert.equal(prefersMarkdown("text/markdown, */*"), true);
+    assert.equal(prefersMarkdown("TEXT/MARKDOWN"), true);
+  });
+
+  it("honours an explicit rejection", () => {
+    assert.equal(prefersMarkdown("text/markdown;q=0"), false);
+    assert.equal(prefersMarkdown("text/html, text/markdown;q=0"), false);
+  });
+
+  it("ignores media types this site does not serve", () => {
     assert.equal(prefersMarkdown("application/json"), false);
+    assert.equal(prefersMarkdown("image/png, image/webp"), false);
   });
 });
 

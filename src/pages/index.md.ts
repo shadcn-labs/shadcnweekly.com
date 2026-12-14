@@ -1,18 +1,16 @@
-import { markdownResponse } from "@dualmark/core";
 import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
 
 import { homeMarkdown } from "@/lib/agent-markdown";
+import { markdown } from "@/lib/markdown-response";
 
 export const prerender = true;
-
-const CACHE_CONTROL = "public, max-age=3600, s-maxage=86400";
 
 export const GET: APIRoute = async () => {
   const archive = await getCollection("archive");
   const [latestIssue] = archive.toSorted((a, b) => b.data.issue - a.data.issue);
 
-  return markdownResponse(
+  return markdown(
     homeMarkdown(
       latestIssue
         ? {
@@ -22,7 +20,6 @@ export const GET: APIRoute = async () => {
             title: latestIssue.data.title,
           }
         : undefined
-    ),
-    { cacheControl: CACHE_CONTROL }
+    )
   );
 };

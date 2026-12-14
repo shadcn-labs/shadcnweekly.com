@@ -1,6 +1,5 @@
 ---
 import { getCollection } from "astro:content";
-import { markdownResponse } from "@dualmark/core";
 import { ArrowLeftIcon, NewspaperIcon } from "lucide-react";
 
 import { Logo } from "@/components/logo";
@@ -17,15 +16,14 @@ import { SITE } from "@/constants/site";
 import Layout from "@/layouts/site.astro";
 import { notFoundMarkdown } from "@/lib/agent-markdown";
 import { prefersMarkdown } from "@/lib/content-negotiation";
+import { markdown } from "@/lib/markdown-response";
 
 // Rendered on demand so the 404 body can follow the request's Accept header.
 export const prerender = false;
 
 if (prefersMarkdown(Astro.request.headers.get("accept"))) {
   // oxlint-disable-next-line unicorn/prefer-module -- Astro frontmatter may return a Response.
-  return markdownResponse(notFoundMarkdown(Astro.url.pathname), {
-    status: 404,
-  });
+  return markdown(notFoundMarkdown(Astro.url.pathname), 404);
 }
 
 const archive = await getCollection("archive");

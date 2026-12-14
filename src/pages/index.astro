@@ -1,6 +1,5 @@
 ---
 import { getCollection } from "astro:content";
-import { markdownResponse } from "@dualmark/core";
 import Layout from "@/layouts/site.astro";
 import ColorBends from "@/components/color-bends";
 import ReaderLogos from "@/components/reader-logos.astro";
@@ -11,10 +10,12 @@ import { SITE } from "@/constants/site";
 import { ROUTES } from "@/constants/routes";
 import { homeMarkdown } from "@/lib/agent-markdown";
 import { prefersMarkdown } from "@/lib/content-negotiation";
+import { markdown } from "@/lib/markdown-response";
 import { getSubscriberCount } from "@/lib/kit";
 
-// Rendered on demand so Accept negotiation runs at request time. A prerendered
-// homepage would be served straight from the CDN and skip the middleware.
+// Rendered on demand so the subscriber count stays fresh. Agents do not reach
+// it in production: the Agentside route in front of the filesystem answers
+// them with /index.md from the CDN.
 export const prerender = false;
 
 const [issues, subscriberCount] = await Promise.all([
@@ -25,7 +26,7 @@ const [latestIssue] = issues.toSorted((a, b) => b.data.issue - a.data.issue);
 
 if (prefersMarkdown(Astro.request.headers.get("accept"))) {
   // oxlint-disable-next-line unicorn/prefer-module -- Astro frontmatter may return a Response.
-  return markdownResponse(
+  return markdown(
     homeMarkdown(
       latestIssue
         ? {
@@ -35,8 +36,7 @@ if (prefersMarkdown(Astro.request.headers.get("accept"))) {
             title: latestIssue.data.title,
           }
         : undefined
-    ),
-    { cacheControl: "public, max-age=3600, s-maxage=86400" }
+    )
   );
 }
 ---

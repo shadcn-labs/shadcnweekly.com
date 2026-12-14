@@ -56,6 +56,7 @@ ${latest}
 Every page has a Markdown twin: append \`.md\` to any page URL, or send \`Accept: text/markdown\`.
 
 - [llms.txt](${url(ROUTES.LLMS)}): Agent overview of the site
+- [llms-full.txt](${url("/llms-full.txt")}): Every page and issue in one file
 - [RSS](${url(ROUTES.RSS)}), [Atom](${url(ROUTES.ATOM)}), [JSON Feed](${url(
     ROUTES.JSON_FEED
   )})

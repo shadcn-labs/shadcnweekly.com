@@ -54,6 +54,7 @@ ${issues
 
 ## Markdown
 
+- [Every page in one file](${url("/llms-full.txt")}): llms-full.txt
 - [Home Markdown](${url("/index.md")})
 - [Issues Markdown](${url("/issues.md")})
 - [Tools Markdown](${url("/tools.md")})

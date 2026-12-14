@@ -1,13 +1,11 @@
-import { markdownResponse } from "@dualmark/core";
 import type { APIRoute } from "astro";
 
 import { getAudienceStats, getSponsorClickRate } from "@/lib/kit";
+import { markdown } from "@/lib/markdown-response";
 import { sponsorMarkdown } from "@/lib/page-markdown";
 
 // Rendered on demand so the audience stats stay fresh, like the HTML page.
 export const prerender = false;
-
-const CACHE_CONTROL = "public, max-age=3600, s-maxage=86400";
 
 const formatRate = (rate: number) =>
   `${rate.toLocaleString("en-US", { maximumFractionDigits: 1 })}%`;
@@ -47,7 +45,5 @@ export const GET: APIRoute = async () => {
       ].filter((stat) => stat !== null)
     : [];
 
-  return markdownResponse(sponsorMarkdown(stats), {
-    cacheControl: CACHE_CONTROL,
-  });
+  return markdown(sponsorMarkdown(stats));
 };

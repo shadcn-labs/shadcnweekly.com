@@ -1,12 +1,10 @@
-import { markdownResponse } from "@dualmark/core";
 import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
 
+import { markdown } from "@/lib/markdown-response";
 import { toolsMarkdown } from "@/lib/page-markdown";
 
 export const prerender = true;
-
-const CACHE_CONTROL = "public, max-age=3600, s-maxage=86400";
 
 export const GET: APIRoute = async () => {
   const collection = await getCollection("tools");
@@ -23,7 +21,5 @@ export const GET: APIRoute = async () => {
       url: tool.data.url,
     }));
 
-  return markdownResponse(toolsMarkdown(tools), {
-    cacheControl: CACHE_CONTROL,
-  });
+  return markdown(toolsMarkdown(tools));
 };
