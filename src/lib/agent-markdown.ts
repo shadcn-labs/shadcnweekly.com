@@ -21,7 +21,20 @@ export const homeMarkdown = (latestIssue?: LatestIssue): string => {
 
 > ${SITE.DESCRIPTION.LONG} Published every Monday by ${SITE.ORG.NAME}.
 
+The shadcn/ui newsletter for Tailwind CSS and React developers. Get the best components, tutorials, projects and tools every Monday.
+
 Shadcn Weekly is a free weekly newsletter covering the shadcn/ui ecosystem. Every Monday we round up the most useful news, tutorials, component libraries, registries, blocks and developer tools for people building interfaces with shadcn/ui, Tailwind CSS, React and Base UI.
+
+## What's inside every issue
+
+- Top stories and releases from the shadcn/ui ecosystem
+- Hand-picked articles, tutorials and migration guides
+- New projects, packages and tools, each added to the [tools directory](${url(ROUTES.TOOLS)})
+- Every issue archived on the site, so you can catch up any time
+
+Each issue is curated by hand by [${SITE.AUTHOR.NAME}](${SITE.AUTHOR.URL}) and published by [${SITE.ORG.NAME}](${SITE.ORG.URL}). Learn [how issues are curated](${url(ROUTES.ABOUT)}).
+
+Shadcn Weekly is for frontend engineers, designers and founders who build with shadcn/ui and Tailwind CSS. Subscribing is free, takes one email a week, and you can unsubscribe at any time.
 
 ## When to use this
 

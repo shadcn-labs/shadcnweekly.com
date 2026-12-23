@@ -100,80 +100,10 @@ if (prefersMarkdown(Astro.request.headers.get("accept"))) {
         <h1 class="text-4xl font-semibold tracking-tight sm:text-5xl">
           Stay up-to-date on shadcn
         </h1>
-
-        <p class="max-w-xl text-base leading-relaxed text-muted-foreground">
-          The shadcn/ui newsletter for Tailwind CSS and React developers. Get the
-          best components, tutorials, projects and tools every Monday.
-        </p>
       </div>
 
       <div id="subscribe" class="scroll-mt-24">
         <SubscribeSection formClass="mt-5" subscriberCount={subscriberCount} />
-      </div>
-    </section>
-
-    <section
-      aria-labelledby="inside-heading"
-      class="page-container py-12 sm:py-16"
-    >
-      <div class="mx-auto flex max-w-2xl flex-col gap-4">
-        <h2
-          id="inside-heading"
-          class="text-2xl font-semibold tracking-tight text-balance"
-        >
-          What's inside every issue
-        </h2>
-
-        <p class="leading-relaxed text-muted-foreground">
-          Shadcn Weekly is a free weekly newsletter covering the shadcn/ui
-          ecosystem. Every Monday we round up the most useful news, tutorials,
-          component libraries, registries, blocks and developer tools for people
-          building interfaces with shadcn/ui, Tailwind CSS, React and Base UI. It
-          is the easiest way to keep up with what shipped, what changed and what
-          is worth trying, without scrolling through X or GitHub all week.
-        </p>
-
-        <ul
-          class="flex list-disc flex-col gap-1.5 pl-5 leading-relaxed text-muted-foreground"
-        >
-          <li>Top stories and releases from the shadcn/ui ecosystem</li>
-          <li>Hand-picked articles, tutorials and migration guides</li>
-          <li>
-            New projects, packages and tools, each added to the tools directory
-          </li>
-          <li>Every issue archived on the site, so you can catch up any time</li>
-        </ul>
-
-        <p class="leading-relaxed text-muted-foreground">
-          Each issue is curated by hand: top stories and releases, articles and
-          migration guides, new projects and packages, and adjacent work worth
-          knowing about. Every project we feature is added to the tools
-          directory, so you can search the archive by category later.
-        </p>
-
-        <p class="leading-relaxed text-muted-foreground">
-          Shadcn Weekly is for frontend engineers, designers and founders who
-          build with shadcn/ui and Tailwind CSS. Subscribing is free, takes one
-          email a week, and you can unsubscribe at any time. If you are new to
-          the ecosystem, start with the latest issue; if you are looking for a
-          specific tool, search the tools directory.
-        </p>
-
-        <p class="leading-relaxed text-muted-foreground">
-          Published every Monday by <a
-            href={SITE.ORG.URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="link">{SITE.ORG.NAME}</a
-          > and curated by <a
-            href={SITE.AUTHOR.URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="link">{SITE.AUTHOR.NAME}</a
-          >. Read the <a href={ROUTES.ISSUES} class="link">issue archive</a>,
-          browse the <a href={ROUTES.TOOLS} class="link">tools directory</a>, or
-          learn <a href={ROUTES.ABOUT} class="link">how issues are curated</a>.
-        </p>
       </div>
     </section>
 
