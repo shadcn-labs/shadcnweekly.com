@@ -61,6 +61,12 @@ ${issues
 - [Sponsor Markdown](${url("/sponsor.md")})
 - [About Markdown](${url("/about.md")})
 
+## For agents
+
+- [MCP server](${url(ROUTES.MCP)}): Read-only Streamable HTTP endpoint to search tools and read issues, no authentication
+- [Agent skill](${url(ROUTES.AGENT_SKILL)}): When and how to use ${SITE.NAME} as a source
+- [OpenAPI description](${url(ROUTES.OPENAPI)}): Public read-only endpoints
+
 ## Optional
 
 - [RSS feed](${url(ROUTES.RSS)}), [Atom feed](${url(ROUTES.ATOM)}), [JSON Feed](${url(ROUTES.JSON_FEED)})

@@ -84,6 +84,20 @@ Every page has a Markdown twin at `<page>.md`, built by the `src/pages/**/*.md.t
 
 A new `.md.ts` endpoint is routed automatically: the script reads the build output rather than a hand-kept list.
 
+## Agent discovery
+
+| Path | Purpose |
+| --- | --- |
+| `/mcp` | Stateless, read-only MCP server (Streamable HTTP) |
+| `/mcp/server-card` | MCP Server Card |
+| `/.well-known/ai-catalog.json` | Lists the MCP server, the skill and the OpenAPI description |
+| `/.well-known/api-catalog` | API catalog (RFC 9727) pointing at `/openapi.json` |
+| `/.well-known/agent-skills/index.json` | Skill index; the digest is computed from the served `SKILL.md` |
+
+Tools are defined once in `src/lib/agent-tools.ts`. The MCP server registers them, and `src/components/web-mcp.astro` exposes the same tools to in-browser agents (WebMCP), running them through `/mcp`.
+
+These endpoints render on demand because Vercel serves prerendered files without the headers set in code, and the specs require particular content types and CORS headers. A prerendered `SKILL.md` would also be picked up as an agent twin.
+
 ## Newsletter Automation
 
 `.github/workflows/newsletter-draft.yml` opens a PR with the next issue every Monday morning IST; merging it sends the email. GitHub defers this repo's scheduled runs by about 10-14 hours, so the crons are Sunday 16:00 and 20:00 UTC (21:30 and 01:30 IST). Runs that still land on a Sunday are dated the following Monday.

@@ -1,5 +1,6 @@
 ---
 import Head from "@/components/head.astro";
+import WebMcp from "@/components/web-mcp.astro";
 import { Toaster } from "@/components/ui/sonner";
 import { META_THEME_COLORS } from "@/constants/site";
 import "@/styles/global.css";
@@ -43,6 +44,7 @@ const seoProps = Astro.props;
   </head>
   <body class="antialiased flex flex-col min-h-svh">
     <slot />
+    <WebMcp />
     <Toaster client:idle position="bottom-center" />
     <script>
       import { captureAttribution } from "@/lib/attribution";

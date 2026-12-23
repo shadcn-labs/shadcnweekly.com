@@ -1,0 +1,19 @@
+---
+import { z } from "zod";
+import { AGENT_TOOLS } from "@/lib/agent-tools";
+
+const tools = Object.entries(AGENT_TOOLS).map(([name, tool]) => ({
+  description: tool.description,
+  inputSchema: z.toJSONSchema(tool.inputSchema, { io: "input" }),
+  name,
+  outputSchema: z.toJSONSchema(tool.outputSchema),
+  title: tool.title,
+}));
+---
+
+<script type="application/json" id="web-mcp-tools" is:inline set:html={JSON.stringify(tools).replaceAll("<", "\\u003c")} />
+<script>
+  import { registerWebMcpTools } from "@/lib/web-mcp";
+
+  registerWebMcpTools();
+</script>
