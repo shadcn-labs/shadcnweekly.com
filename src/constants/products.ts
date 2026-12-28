@@ -12,7 +12,6 @@ export const SHADCN_LABS_PROJECTS = [
   { name: "agentcn", url: "https://agentcn.run" },
   { name: "editorcn", url: "https://editorcn.vercel.app" },
   { name: "emailcn", url: "https://emailcn.run" },
-  { name: "framecn", url: "https://framecn.dev" },
   { name: "mcpcn", url: "https://mcpcn.dev" },
   { name: "mdxcn", url: "https://mdxcn.dev" },
   { name: "ogimagecn", url: "https://ogimagecn.com" },
