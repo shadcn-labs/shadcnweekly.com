@@ -149,7 +149,7 @@ export const privacyMarkdown = () =>
     path: ROUTES.PRIVACY,
     title: "Privacy Policy",
   })}
-- **Last updated**: October 2026
+- **Last updated**: January 2027
 
 ${SITE.NAME} collects only what it needs to send the newsletter, answer messages and run sponsorships. We never sell or rent your data.
 
@@ -159,7 +159,7 @@ Your email address, stored with our email provider [Kit](https://kit.com), which
 
 ## Contact form
 
-Your name, email and message are delivered to our inbox by [FormSubmit](https://formsubmit.co) and used only to reply to you.
+The details you enter are emailed to our inbox through [Gmail](https://policies.google.com/privacy) and used only to reply to you.
 
 ## Sponsors
 
