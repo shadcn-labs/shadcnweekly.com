@@ -143,3 +143,13 @@ Vercel environment variables (redeploy after changing them):
 | `DODO_PRODUCT_PRIMARY`, `DODO_PRODUCT_PRIMARY_BUNDLE`, `DODO_PRODUCT_SECONDARY`, `DODO_PRODUCT_SECONDARY_BUNDLE`, `DODO_PRODUCT_COMBO` | Dodo product IDs (one-time price matching the page) |
 | `GITHUB_BOOKINGS_TOKEN` | Fine-grained token for this repo with Contents and Pull requests read/write |
 | `BOOKINGS_BASE_BRANCH` | Optional target branch for booking PRs (default `main`) |
+
+## Contact form
+
+`/contact` posts to `POST /api/contact.json`, which emails the inbox through Gmail SMTP with the visitor as `Reply-To`. Vercel environment variables (redeploy after changing them):
+
+| Variable | Value |
+| --- | --- |
+| `GMAIL_USER` | Gmail address that sends the messages |
+| `GMAIL_APP_PASSWORD` | [App password](https://myaccount.google.com/apppasswords) for that account (needs 2-step verification) |
+| `CONTACT_EMAIL_TO` | Optional inbox for the messages (default `GMAIL_USER`) |
