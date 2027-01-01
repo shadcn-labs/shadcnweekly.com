@@ -19,8 +19,14 @@ export const HONEYPOT_FIELD = "_honey";
 
 const required = (message: string) => z.string(message).trim().min(1, message);
 
+/** The browser's own rule, so the server accepts what the form accepts. */
+const email = z.email({
+  error: "Enter a valid email address.",
+  pattern: z.regexes.html5Email,
+});
+
 export const contactSchema = z.object({
-  email: z.string().trim().pipe(z.email("Enter a valid email address.")),
+  email: z.string().trim().pipe(email),
   inquiry_type: z.enum(INQUIRY_TYPES.map(({ value }) => value)),
   message: required("Enter a message."),
   name: required("Enter your name."),
