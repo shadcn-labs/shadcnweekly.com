@@ -19,10 +19,10 @@ export const HONEYPOT_FIELD = "_honey";
 
 const required = (message: string) => z.string(message).trim().min(1, message);
 
-/** The browser's own rule, so the server accepts what the form accepts. */
+/** Zod's default rule rejects valid addresses such as `alex=alerts@example.com`. */
 const email = z.email({
   error: "Enter a valid email address.",
-  pattern: z.regexes.html5Email,
+  pattern: z.regexes.rfc5322Email,
 });
 
 export const contactSchema = z.object({
